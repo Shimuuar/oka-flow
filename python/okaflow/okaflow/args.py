@@ -1,5 +1,5 @@
 """
-Simple and hopefully pythonic parser of
+Simple and hopefully pythonic parser of S expressions used by oka-flow
 """
 
 from typing import Optional,Callable,TypeVar,Generic,Any,Protocol,TypeAlias,Iterator
@@ -87,7 +87,7 @@ class Args:
         out  = os.environ.get('OKA_OUT')
         path = os.environ.get(f'OKA_ARGS')
         with open(path) as f:
-            args = parseS([for s.strip('\n') for s in f.readlines()])
+            args = parseS([s.strip('\n') for s in f.readlines()])
         return Args(out=out, args=args)
 
     def setCWD(self) -> None:
