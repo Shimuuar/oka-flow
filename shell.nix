@@ -51,10 +51,22 @@ let
       mypy
       pytest
     ]);
+  # Extra config
+  conf   = if builtins.pathExists ./conf.nix then import ./conf.nix else {};
+  tmpdir =
+    if builtins.hasAttr "tmpdir" conf
+    then ''
+      export TMPDIR=${conf.tmpdir}
+      export TMP=${conf.tmpdir}
+      ''
+    else "";
 in
 pkgs.mkShell {
   buildInputs = [
     hask
     pkgs_py
   ];
+  shellHook = ''
+    ${tmpdir}
+    '';
 }
