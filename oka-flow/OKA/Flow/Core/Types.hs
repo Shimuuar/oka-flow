@@ -16,6 +16,8 @@ module OKA.Flow.Core.Types
     -- * Flow parameters
   , Output(..)
   , ParamFlow(..)
+  , SomeFlow(..)
+  , SomePhony(..)
   , IsDataflow(..)
   , IsPhony(..)
   , BasicFlow(..)
@@ -30,7 +32,6 @@ import Data.ByteString.Char8  qualified as BC8
 import Data.ByteString.Base16 qualified as Base16
 import Data.Text              qualified as T
 import Data.Text.Encoding     qualified as T
-import Data.Foldable
 import System.FilePath        ((</>))
 
 import OKA.Metadata
@@ -112,37 +113,48 @@ data ParamFlow r a = ParamFlow
   }
   deriving stock (Functor,Foldable,Traversable)
 
-class IsDataflow a where
-  runDataflow
-    :: (AResult -> FilePath)
-    -> a
-    -> ParamFlow Result AResult
-    -> IO ()
 
+-- | Action to be execute by dataflow either normal or phony.
+newtype SomeFlow = SomeFlow ((AResult -> FilePath) -> ParamFlow Result AResult -> IO ())
+  deriving newtype (Semigroup, Monoid)
+
+-- | Action to be executed for phony dataflow.
+newtype SomePhony = SomePhony ((AResult -> FilePath) -> ParamFlow Phony AResult -> IO ())
+  deriving newtype (Semigroup, Monoid)
+
+
+-- | Values that describe action which should be executed in single
+--   flow
+class IsDataflow a where
+  runDataflow :: a -> SomeFlow
+
+-- | Values that describe action which should be executed in single
+--   phony flow
 class IsPhony a where
-  runPhony
-    :: (AResult -> FilePath)
-    -> a
-    -> ParamFlow Phony AResult
-    -> IO ()
+  runPhony :: a -> SomePhony
+
+instance IsDataflow SomeFlow  where runDataflow = id
+instance IsPhony    SomePhony where runPhony    = id
+
 
 newtype BasicFlow r = BasicFlow (ParamFlow r FilePath -> IO ())
 
 instance (r ~ Result) => IsDataflow (BasicFlow r) where
-  runDataflow oracle (BasicFlow f) = f . fmap oracle
+  runDataflow (BasicFlow f) = SomeFlow $ \oracle -> f . fmap oracle
+
 instance (r ~ Phony) => IsPhony (BasicFlow r) where
-  runPhony oracle (BasicFlow f) = f . fmap oracle
+  runPhony (BasicFlow f) = SomePhony $ \oracle -> f . fmap oracle
 
 instance IsDataflow a => IsDataflow [a] where
-  runDataflow oracle xs p = traverse_ (\x -> runDataflow oracle x p) xs
+  runDataflow = foldMap runDataflow
 
 instance IsDataflow a => IsDataflow (Maybe a) where
-  runDataflow oracle xs p = traverse_ (\x -> runDataflow oracle x p) xs
+  runDataflow = foldMap runDataflow
 
 instance (IsDataflow a, IsDataflow b) => IsDataflow (a,b) where
-  runDataflow oracle (a,b) p = do
-    runDataflow oracle a p
-    runDataflow oracle b p
+  runDataflow (a,b)
+    =  runDataflow a
+    <> runDataflow b
 
 ----------------------------------------------------------------
 

@@ -67,10 +67,10 @@ newtype CallExe r = CallExe
   (forall a. (ProcessData r -> IO a) -> (ParamFlow r FilePath -> IO a))
 
 instance r ~ Result => IsDataflow (CallExe r) where
-  runDataflow oracle x = startSubprocessAndWait x . fmap oracle
+  runDataflow exe = SomeFlow $ \oracle -> startSubprocessAndWait exe . fmap oracle
 
 instance r ~ Phony => IsPhony (CallExe r) where
-  runPhony oracle x = startSubprocessAndWait x . fmap oracle
+  runPhony exe = SomePhony $ \oracle -> startSubprocessAndWait exe . fmap oracle
 
 
 mapCallExe :: (ProcessData r -> ProcessData r) -> CallExe r -> CallExe r
