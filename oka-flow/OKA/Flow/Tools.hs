@@ -184,7 +184,7 @@ newtype HaskFlow meta a b = HaskFlow (meta -> a -> IO b)
 
 instance (IsMeta meta, FlowArgument a, FlowOutput b
          ) => IsDataflow (HaskFlow meta a b) where
-  runDataflow (HaskFlow action) = SomeFlow $ \oracle p -> do
+  toDataflow (HaskFlow action) = SomeFlow $ \oracle p -> do
       meta <- case p.meta ^? metadata of
         Just m  -> pure m
         Nothing -> error $ "loadFlowArguments: Cannot get metadata"
@@ -199,7 +199,7 @@ instance (IsMeta meta, FlowArgument a, FlowOutput b
 newtype HaskFlowIO meta a = HaskFlowIO (FilePath -> meta -> a -> IO ())
 
 instance (IsMeta meta, FlowArgument a) => IsDataflow (HaskFlowIO meta a) where
-  runDataflow (HaskFlowIO action) = SomeFlow $ \oracle p -> do
+  toDataflow (HaskFlowIO action) = SomeFlow $ \oracle p -> do
     meta <- case p.meta ^? metadata of
       Just m  -> pure m
       Nothing -> error $ "loadFlowArguments: Cannot get metadata"
@@ -212,7 +212,7 @@ instance (IsMeta meta, FlowArgument a) => IsDataflow (HaskFlowIO meta a) where
 newtype HaskFlowPhony meta a = HaskFlowPhony (meta -> a -> IO ())
 
 instance (IsMeta meta, FlowArgument a) => IsPhony (HaskFlowPhony meta a) where
-  runPhony (HaskFlowPhony action) = SomePhony $ \oracle p -> do
+  toPhony (HaskFlowPhony action) = SomePhony $ \oracle p -> do
     meta <- case p.meta ^? metadata of
       Just m  -> pure m
       Nothing -> error $ "loadFlowArguments: Cannot get metadata"
@@ -225,7 +225,7 @@ instance (IsMeta meta, FlowArgument a) => IsPhony (HaskFlowPhony meta a) where
 newtype HaskFlowPhonyMeta a = HaskFlowPhonyMeta (Metadata -> a -> IO ())
 
 instance (FlowArgument a) => IsPhony (HaskFlowPhonyMeta a) where
-  runPhony (HaskFlowPhonyMeta action) = SomePhony $ \oracle p -> do
+  toPhony (HaskFlowPhonyMeta action) = SomePhony $ \oracle p -> do
     a <- case fromS p.args of
       Left  err -> error $ "loadFlowArguments: Malformed S-expresion: " ++ err
       Right asr -> parseFlowArguments oracle asr

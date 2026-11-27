@@ -126,35 +126,35 @@ newtype SomePhony = SomePhony ((AResult -> FilePath) -> ParamFlow Phony AResult 
 -- | Values that describe action which should be executed in single
 --   flow
 class IsDataflow a where
-  runDataflow :: a -> SomeFlow
+  toDataflow :: a -> SomeFlow
 
 -- | Values that describe action which should be executed in single
 --   phony flow
 class IsPhony a where
-  runPhony :: a -> SomePhony
+  toPhony :: a -> SomePhony
 
-instance IsDataflow SomeFlow  where runDataflow = id
-instance IsPhony    SomePhony where runPhony    = id
+instance IsDataflow SomeFlow  where toDataflow = id
+instance IsPhony    SomePhony where toPhony    = id
 
 
 newtype BasicFlow r = BasicFlow (ParamFlow r FilePath -> IO ())
 
 instance (r ~ Result) => IsDataflow (BasicFlow r) where
-  runDataflow (BasicFlow f) = SomeFlow $ \oracle -> f . fmap oracle
+  toDataflow (BasicFlow f) = SomeFlow $ \oracle -> f . fmap oracle
 
 instance (r ~ Phony) => IsPhony (BasicFlow r) where
-  runPhony (BasicFlow f) = SomePhony $ \oracle -> f . fmap oracle
+  toPhony (BasicFlow f) = SomePhony $ \oracle -> f . fmap oracle
 
 instance IsDataflow a => IsDataflow [a] where
-  runDataflow = foldMap runDataflow
+  toDataflow = foldMap toDataflow
 
 instance IsDataflow a => IsDataflow (Maybe a) where
-  runDataflow = foldMap runDataflow
+  toDataflow = foldMap toDataflow
 
 instance (IsDataflow a, IsDataflow b) => IsDataflow (a,b) where
-  runDataflow (a,b)
-    =  runDataflow a
-    <> runDataflow b
+  toDataflow (a,b)
+    =  toDataflow a
+    <> toDataflow b
 
 ----------------------------------------------------------------
 
