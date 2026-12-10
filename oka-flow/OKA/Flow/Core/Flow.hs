@@ -112,7 +112,7 @@ liftWorkflow resource name exe p = Flow $ do
   st <- Eff.get @FlowSt
   let fid = AResult $ freshFunID st.graph
   Eff.modify $ stGraphL . flowGraphL . at fid .~ Just Fun
-    { workflow  = WorkflowNormal $ Dataflow name $ Action exe
+    { workflow  = WorkflowNormal name (toDataflow exe)
     , metadata  = st.meta
     , output    = Proxy
     , resources = claimResource resource
@@ -131,7 +131,7 @@ liftPhony resource exe p = Flow $ do
   st <- Eff.get @FlowSt
   let fid = APhony $ freshFunID st.graph
   Eff.modify $ stGraphL . flowPhonyL . at fid .~ Just Fun
-    { workflow  = WorkflowPhony $ ActionPhony exe
+    { workflow  = WorkflowPhony $ toPhony exe
     , metadata  = st.meta
     , output    = Proxy
     , resources = claimResource resource

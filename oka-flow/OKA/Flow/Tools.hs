@@ -9,8 +9,6 @@ module OKA.Flow.Tools
     -- $store
     FlowOutput(..)
   , FlowInput(..)
-  , Action(..)
-  , Dataflow(..)
   , ParamFlow(..)
   , S(..)
     -- ** Argument reading
@@ -47,7 +45,6 @@ import GHC.Stack
 import OKA.Metadata
 import OKA.Flow.Core.Result
 import OKA.Flow.Core.Types
-import OKA.Flow.Core.Graph
 import OKA.Flow.Core.S
 import OKA.Flow.Core.Flow
 
@@ -187,7 +184,7 @@ newtype HaskFlow meta a b = HaskFlow (meta -> a -> IO b)
 
 instance (IsMeta meta, FlowArgument a, FlowOutput b
          ) => IsDataflow (HaskFlow meta a b) where
-  runDataflow oracle (HaskFlow action) p = do
+  toDataflow (HaskFlow action) = SomeFlow $ \oracle p -> do
       meta <- case p.meta ^? metadata of
         Just m  -> pure m
         Nothing -> error $ "loadFlowArguments: Cannot get metadata"
@@ -202,7 +199,7 @@ instance (IsMeta meta, FlowArgument a, FlowOutput b
 newtype HaskFlowIO meta a = HaskFlowIO (FilePath -> meta -> a -> IO ())
 
 instance (IsMeta meta, FlowArgument a) => IsDataflow (HaskFlowIO meta a) where
-  runDataflow oracle (HaskFlowIO action) p = do
+  toDataflow (HaskFlowIO action) = SomeFlow $ \oracle p -> do
     meta <- case p.meta ^? metadata of
       Just m  -> pure m
       Nothing -> error $ "loadFlowArguments: Cannot get metadata"
@@ -215,7 +212,7 @@ instance (IsMeta meta, FlowArgument a) => IsDataflow (HaskFlowIO meta a) where
 newtype HaskFlowPhony meta a = HaskFlowPhony (meta -> a -> IO ())
 
 instance (IsMeta meta, FlowArgument a) => IsPhony (HaskFlowPhony meta a) where
-  runPhony oracle (HaskFlowPhony action) p = do
+  toPhony (HaskFlowPhony action) = SomePhony $ \oracle p -> do
     meta <- case p.meta ^? metadata of
       Just m  -> pure m
       Nothing -> error $ "loadFlowArguments: Cannot get metadata"
@@ -228,7 +225,7 @@ instance (IsMeta meta, FlowArgument a) => IsPhony (HaskFlowPhony meta a) where
 newtype HaskFlowPhonyMeta a = HaskFlowPhonyMeta (Metadata -> a -> IO ())
 
 instance (FlowArgument a) => IsPhony (HaskFlowPhonyMeta a) where
-  runPhony oracle (HaskFlowPhonyMeta action) p = do
+  toPhony (HaskFlowPhonyMeta action) = SomePhony $ \oracle p -> do
     a <- case fromS p.args of
       Left  err -> error $ "loadFlowArguments: Malformed S-expresion: " ++ err
       Right asr -> parseFlowArguments oracle asr

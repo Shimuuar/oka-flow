@@ -192,7 +192,7 @@ prepareFun ctx fgr@FlowGraph{graph=gr} ext_meta fun = crashReport ctx.logger fun
   withResources ctx.res fun.resources $ withBarrier fun.output $ do
     case fun.workflow of
       -- Execution of normal workflow
-      WorkflowNormal dataflow -> do
+      WorkflowNormal _name flow -> do
         let path = case fun.output of RunDataflow _ p -> p
         ctx.logger.start path
         t1 <- getCurrentTime
@@ -206,8 +206,8 @@ prepareFun ctx fgr@FlowGraph{graph=gr} ext_meta fun = crashReport ctx.logger fun
                                 , args = fun.param
                                 , out  = OutputRes build
                                 }
-          case dataflow.flow of
-            Action io -> runDataflow oracleAbsPath io param
+          case flow of
+            SomeFlow io -> io oracleAbsPath param
         t2 <- getCurrentTime
         ctx.logger.done path (diffUTCTime t2 t1)
       ----------------
@@ -217,7 +217,7 @@ prepareFun ctx fgr@FlowGraph{graph=gr} ext_meta fun = crashReport ctx.logger fun
                              , out  = OutputPhony
                              }
         case phony of
-          ActionPhony io -> runPhony oracleAbsPath io param
+          SomePhony io -> io oracleAbsPath param
   where
     outputOf k = case gr ^. at k of
       Just f  -> f.output

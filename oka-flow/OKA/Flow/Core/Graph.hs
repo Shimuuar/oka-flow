@@ -15,9 +15,6 @@ module OKA.Flow.Core.Graph
     -- ** Single dataflow description 
   , IsDataflow(..)
   , IsPhony(..)
-  , Action(..)
-  , ActionPhony(..)
-  , Dataflow(..)
   , Workflow(..)
   , Fun(..)
   , MetadataFlow
@@ -65,24 +62,10 @@ import OKA.Flow.Core.CallExe
 -- Dataflow graph definition
 ----------------------------------------------------------------
 
--- | Action to be execute by dataflow either normal or phony.
-data Action where
-  Action :: IsDataflow a => a -> Action
-
-data ActionPhony where
-  ActionPhony :: IsPhony a => a -> ActionPhony
-
-
--- | Dataflow which produces output in the store.
-data Dataflow = Dataflow
-  { name :: String  -- ^ Name of dataflow. Should be unique
-  , flow :: Action  -- ^ Action to perform
-  }
-
 -- | Workflow which could either be 
 data Workflow r where
-  WorkflowNormal :: Dataflow    -> Workflow Result
-  WorkflowPhony  :: ActionPhony -> Workflow Phony
+  WorkflowNormal :: String -> SomeFlow  -> Workflow Result
+  WorkflowPhony  ::           SomePhony -> Workflow Phony
 
 -- | Metadata which is used in @Flow@. It contains both immediate
 --   values and promises which are loaded from outputs at execution
@@ -227,7 +210,7 @@ hashFun
   -> Fun Result (OutputPath Result)
 hashFun oracle fun = fun
   { output = case fun.workflow of
-      WorkflowNormal flow -> PathDataflow $ mkStorePath flow.name
+      WorkflowNormal name _ -> PathDataflow $ mkStorePath name
   }
   where
     mkStorePath name
