@@ -156,6 +156,12 @@ instance (IsDataflow a, IsDataflow b) => IsDataflow (a,b) where
     =  toDataflow a
     <> toDataflow b
 
+instance (IsDataflow a, IsDataflow b, IsDataflow c) => IsDataflow (a,b,c) where
+  toDataflow (a,b,c)
+    =  toDataflow a
+    <> toDataflow b
+    <> toDataflow c
+
 ----------------------------------------------------------------
 
 data DependencyFailed = DependencyFailed
